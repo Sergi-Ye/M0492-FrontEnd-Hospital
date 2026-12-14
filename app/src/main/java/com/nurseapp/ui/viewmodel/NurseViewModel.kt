@@ -28,7 +28,7 @@ class NurseViewModel : ViewModel() {
             try {
                 nurses = ApiClient.nurseApi.getNurses()
             } catch (e: Exception) {
-                errorMessage = "No se pudo conectar con el servidor"
+                errorMessage = "Error: ${e.message}"
             } finally {
                 isLoading = false
             }
