@@ -15,53 +15,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nurseapp.R
-
-// Clase de datos: guarda la información de UN enfermero
-data class Enfermero(val nombre: String, val especialidad: String)
+import com.nurseapp.data.Nurse
+import com.nurseapp.ui.viewmodel.NurseViewModel
 
 @Composable
 fun NurseListScreen(
-    onBackClick: () -> Unit      // Lo que pasa al pulsar "Volver" (lo decide la navegación)
+    onBackClick: () -> Unit,
+    nurseViewModel: NurseViewModel = viewModel()
 ) {
+    var selectedName by remember { mutableStateOf("") }
 
-    // 1. DATOS DE EJEMPLO (sin backend): una lista de enfermeros
-    val enfermeros = listOf(
-        Enfermero(
-            stringResource(R.string.lista_enfermero_1_nombre),
-            stringResource(R.string.lista_enfermero_1_especialidad)
-        ),
-        Enfermero(
-            stringResource(R.string.lista_enfermero_2_nombre),
-            stringResource(R.string.lista_enfermero_2_especialidad)
-        ),
-        Enfermero(
-            stringResource(R.string.lista_enfermero_3_nombre),
-            stringResource(R.string.lista_enfermero_3_especialidad)
-        ),
-        Enfermero(
-            stringResource(R.string.lista_enfermero_4_nombre),
-            stringResource(R.string.lista_enfermero_4_especialidad)
-        )
-    )
+    LaunchedEffect(Unit) {
+        nurseViewModel.loadNurses()
+    }
 
-    // 2. ESTADO (mutableState): guarda el nombre del enfermero pulsado.
-    //    "" significa que todavía no hay ninguno seleccionado.
-    //    Si cambia, Compose vuelve a dibujar la pantalla solo.
-    var seleccionado by remember { mutableStateOf("") }
-
-    // 3. LA PANTALLA
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colorResource(R.color.app_background))
             .padding(24.dp)
     ) {
-
-        // Título
         Text(
             text = stringResource(R.string.lista_titulo),
             fontSize = 28.sp,
@@ -71,32 +48,48 @@ fun NurseListScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Texto que cambia según el estado
         Text(
-            text = if (seleccionado.isEmpty()) {
+            text = if (selectedName.isEmpty()) {
                 stringResource(R.string.lista_ninguno)
             } else {
-                stringResource(R.string.lista_seleccionado, seleccionado)
+                stringResource(R.string.lista_seleccionado, selectedName)
             },
-            fontSize = 16.sp,
             color = colorResource(R.color.text_secondary)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Lista: dibuja una FilaEnfermero por cada enfermero.
-        // weight(1f) = ocupa todo el espacio libre y deja el botón abajo.
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(enfermeros) { enfermero ->
-                FilaEnfermero(
-                    enfermero = enfermero,
-                    estaSeleccionado = enfermero.nombre == seleccionado,
-                    onClick = { seleccionado = enfermero.nombre }  // cambia el estado
+        when {
+            nurseViewModel.isLoading -> {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            nurseViewModel.errorMessage != null -> {
+                Text(
+                    text = nurseViewModel.errorMessage!!,
+                    color = colorResource(R.color.error)
                 )
+            }
+
+            else -> {
+                LazyColumn(modifier = Modifier.weight(1f)) {
+                    items(nurseViewModel.nurses) { nurse ->
+                        NurseRow(
+                            nurse = nurse,
+                            onClick = {
+                                selectedName = "${nurse.name} ${nurse.surname}"
+                            }
+                        )
+                    }
+                }
             }
         }
 
-        // Botón volver
         Button(
             onClick = onBackClick,
             modifier = Modifier.fillMaxWidth()
@@ -106,30 +99,23 @@ fun NurseListScreen(
     }
 }
 
-// Una fila de la lista (un composable propio, más fácil de leer)
 @Composable
-fun FilaEnfermero(
-    enfermero: Enfermero,
-    estaSeleccionado: Boolean,
+fun NurseRow(
+    nurse: Nurse,
     onClick: () -> Unit
 ) {
-    // Si está seleccionado se pinta con otro color
-    val colorFondo = if (estaSeleccionado) {
-        colorResource(R.color.accent)
-    } else {
-        colorResource(R.color.surface)
-    }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 10.dp)
-            .background(colorFondo, RoundedCornerShape(12.dp))
-            .clickable { onClick() }      // hace la fila "pulsable"
+            .background(
+                colorResource(R.color.surface),
+                RoundedCornerShape(12.dp)
+            )
+            .clickable { onClick() }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icono de persona
         Icon(
             imageVector = Icons.Default.Person,
             contentDescription = null,
@@ -139,26 +125,18 @@ fun FilaEnfermero(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Nombre y especialidad, uno encima del otro
         Column {
             Text(
-                text = enfermero.nombre,
+                text = "${nurse.name} ${nurse.surname}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colorResource(R.color.text_primary)
             )
+
             Text(
-                text = enfermero.especialidad,
-                fontSize = 14.sp,
+                text = nurse.email,
                 color = colorResource(R.color.text_secondary)
             )
         }
     }
-}
-
-// Vista previa en Android Studio (pestaña Split)
-@Preview(showBackground = true)
-@Composable
-fun NurseListPreview() {
-    NurseListScreen(onBackClick = {})
 }

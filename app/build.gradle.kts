@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -37,6 +40,11 @@ android {
 }
 
 dependencies {
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -54,4 +62,35 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.register<Exec>("adbReverse") {
+    group = "development"
+    description = "Connects the Android emulator to the local backend."
+
+    val adbName = if (System.getProperty("os.name").contains("Windows")) {
+        "adb.exe"
+    } else {
+        "adb"
+    }
+
+    val localProperties = Properties().apply {
+        rootProject.file("local.properties").inputStream().use { load(it) }
+    }
+
+    val sdkPath = requireNotNull(localProperties.getProperty("sdk.dir")) {
+        "Android SDK path not found"
+    }
+
+    val adbPath = File(
+        sdkPath,
+        "platform-tools/$adbName"
+    )
+
+    commandLine(
+        adbPath.absolutePath,
+        "reverse",
+        "tcp:8080",
+        "tcp:8080"
+    )
 }
