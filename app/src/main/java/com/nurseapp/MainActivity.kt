@@ -9,11 +9,26 @@ import com.nurseapp.ui.screens.LoginScreen
 import com.nurseapp.ui.screens.NurseListScreen
 import com.nurseapp.ui.screens.SearchNursesScreen
 import com.nurseapp.ui.theme.NurseAppTheme
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= 37) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(
+                    arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK),
+                    100
+                )
+            }
+        }
 
         setContent {
             NurseAppTheme {
